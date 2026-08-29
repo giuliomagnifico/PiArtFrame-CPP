@@ -28,10 +28,12 @@ void JuliaSet::SetRender(UBYTE * image) {
 }
 
 void JuliaSet::Render(UWORD xResolution, UWORD yResolution) {
+  renderedResX = xResolution;
+  renderedResY = yResolution;
+
   const int numThreads = 4;
   int chunkSize = yResolution / numThreads;
   std::vector < std::thread > threads;
-  std::mutex mutex;
 
   static int imageIndex = 0;
   bool validImage = false;
@@ -60,13 +62,10 @@ void JuliaSet::Render(UWORD xResolution, UWORD yResolution) {
   };
 
   while (!validImage) {
-
     if (blackPixelCount > maxBlackPixelCount) {
-
       this->x += 0.1 * this->w * (rand() % 2 == 0 ? -1 : 1);
       this->y += 0.1 * this->h * (rand() % 2 == 0 ? -1 : 1);
     } else if (blackPixelCount < minBlackPixelCount) {
-
       this->x += 0.05 * this->w * (rand() % 2 == 0 ? -1 : 1);
       this->y += 0.05 * this->h * (rand() % 2 == 0 ? -1 : 1);
     }
@@ -74,22 +73,10 @@ void JuliaSet::Render(UWORD xResolution, UWORD yResolution) {
     this->y += panFactor * (rand() % 2 == 0 ? -1 : 1) * this->h;
 
     if (blackPixelCount > maxBlackPixelCount) {
-
       this->w *= 1.1;
     } else if (blackPixelCount < minBlackPixelCount) {
-
-      if (blackPixelCount > maxBlackPixelCount || blackPixelCount < minBlackPixelCount) {
-
-        this->w *= 1.2;
-      } else {
-
-        this->w *= 0.95;
-      }
-      this->h = this->w / 2.0;
-
+      this->w *= 1.2;
     }
-    this->h = this->w / 2.0;
-
     this->h = this->w / 2.0;
 
     blackPixelCount = 0;
@@ -97,12 +84,10 @@ void JuliaSet::Render(UWORD xResolution, UWORD yResolution) {
     double aspectRatio = (double) xResolution / (double) yResolution;
 
     if (imageIndex == 0) {
-
       if (w / h != aspectRatio) {
         h = w / aspectRatio;
       }
     } else {
-
       x += ((rand() % 100) - 50) / 500.0;
       y += ((rand() % 100) - 50) / 500.0;
       w *= 0.70;
@@ -114,6 +99,7 @@ void JuliaSet::Render(UWORD xResolution, UWORD yResolution) {
     imageIndex++;
 
     std::vector < int > localBlackCounts(numThreads, 0);
+    threads.clear();
     for (int t = 0; t < numThreads; ++t) {
       int startY = t * chunkSize;
       int endY = (t == numThreads - 1) ? yResolution : (t + 1) * chunkSize;
@@ -137,6 +123,8 @@ void JuliaSet::Render(UWORD xResolution, UWORD yResolution) {
       if (retryCount >= maxRetries) {
         std::cout << "Max retries reached. Resetting zoom." << std::endl;
         InitJuliaSet();
+        renderedResX = xResolution;
+        renderedResY = yResolution;
         retryCount = 0;
       } else if (blackPixelCount == 0) {
         std::cout << "No black pixels (0%), exploring new region..." << std::endl;
@@ -147,7 +135,6 @@ void JuliaSet::Render(UWORD xResolution, UWORD yResolution) {
       } else if (blackPixelCount < minBlackPixelCount) {
         std::cout << "Too few black pixels (" << (double) blackPixelCount / totalPixelCount * 100 << "%), regenerating..." << std::endl;
         if (retryCount % 30 == 0) {
-
           x += ((rand() % 100) - 50) / 100.0;
           y += ((rand() % 100) - 50) / 100.0;
           w *= 1.2;
@@ -176,6 +163,10 @@ bool JuliaSet::IsJuliaPoint(double fX, double fY, int iterations) {
 }
 
 void JuliaSet::ZoomOnInterestingArea() {
+  if (renderedResX == 0 || renderedResY == 0) {
+    return;
+  }
+
   std::vector < std::tuple < double, double, double >> choices;
 
   auto uniformness = GetImprovedUniformnessOfArea(this->renderedResX / 2, this->renderedResY / 2, 0, 0, 2, 2);
@@ -190,20 +181,20 @@ void JuliaSet::ZoomOnInterestingArea() {
   uniformness = GetImprovedUniformnessOfArea(this->renderedResX / 2, this->renderedResY / 2, this->renderedResX / 2, this->renderedResY / 2, 2, 2);
   choices.emplace_back(this->x + this->w / 4, this->y - this->h / 4, uniformness);
 
-  w = w / 2.0;
-  h = h / 2.0;
+  w /= 2.0;
+  h /= 2.0;
 
   auto lessUniformChoices = choices;
   lessUniformChoices.erase(std::remove_if(lessUniformChoices.begin(), lessUniformChoices.end(),
-      [](const std::tuple < double, double, double > & x) {
-        return std::get < 2 > (x) >= 0.95;
+      [](const std::tuple < double, double, double > & region) {
+        return std::get < 2 > (region) >= 0.95;
       }),
     lessUniformChoices.end());
 
   auto topTierChoices = choices;
   topTierChoices.erase(std::remove_if(topTierChoices.begin(), topTierChoices.end(),
-      [](const std::tuple < double, double, double > & x) {
-        return std::get < 2 > (x) >= 0.85;
+      [](const std::tuple < double, double, double > & region) {
+        return std::get < 2 > (region) >= 0.85;
       }),
     topTierChoices.end());
 
@@ -232,6 +223,10 @@ double JuliaSet::GetImprovedUniformnessOfArea(double fW, double fH, int xOffset,
   unsigned long long numWhite = 0;
   unsigned long long numBlack = 0;
   double totalPixels = fW * fH;
+
+  if (totalPixels <= 0.0) {
+    return 1.0;
+  }
 
   for (int wStart = 0; wStart < fW; ++wStart) {
     for (int hStart = 0; hStart < fH; ++hStart) {
