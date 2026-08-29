@@ -7,6 +7,7 @@
 #include <cmath>
 #include <algorithm>
 #include <iostream>
+#include <tuple>
 
 void MandelbrotSet::SetRender(UBYTE * image) {
 	rendered = image;
@@ -60,8 +61,8 @@ void MandelbrotSet::Render(UWORD xResolution, UWORD yResolution) {
 	auto renderChunk = [ & ](int startY, int endY, int & localBlackPixelCount) {
 		for(int i = startY; i < endY; ++i) {
 			for(int j = 0; j < xResolution; ++j) {
-				double p_x = this - > x - this - > w / 2.0 + (double) j / (double) xResolution * this - > w;
-				double p_y = this - > y - this - > h / 2.0 + (double) i / (double) yResolution * this - > h;
+				double p_x = this->x - this->w / 2.0 + (double) j / (double) xResolution * this->w;
+				double p_y = this->y - this->h / 2.0 + (double) i / (double) yResolution * this->h;
 				bool isMandelPoint = IsMandelPoint(p_x, p_y, iter);
 				if(isMandelPoint) {
 					localBlackPixelCount++;
@@ -141,14 +142,14 @@ double MandelbrotSet::GetImprovedUniformnessOfArea(double fW, double fH, int xOf
 void MandelbrotSet::ZoomOnInterestingArea() {
 	std::vector < std::tuple < double, double, double >> choices;
 
-	auto uniformnessTopLeft = GetImprovedUniformnessOfArea(this - > renderedResX / 2, this - > renderedResY / 2, 0, 0, 2, 2);
-	choices.emplace_back(this - > x - this - > w / 4, this - > y + this - > h / 4, uniformnessTopLeft);
-	auto uniformnessTopRight = GetImprovedUniformnessOfArea(this - > renderedResX / 2, this - > renderedResY / 2, this - > renderedResX / 2, 0, 2, 2);
-	choices.emplace_back(this - > x + this - > w / 4, this - > y + this - > h / 4, uniformnessTopRight);
-	auto uniformnessBottomLeft = GetImprovedUniformnessOfArea(this - > renderedResX / 2, this - > renderedResY / 2, 0, this - > renderedResY / 2, 2, 2);
-	choices.emplace_back(this - > x - this - > w / 4, this - > y - this - > h / 4, uniformnessBottomLeft);
-	auto uniformnessBottomRight = GetImprovedUniformnessOfArea(this - > renderedResX / 2, this - > renderedResY / 2, this - > renderedResX / 2, this - > renderedResY / 2, 2, 2);
-	choices.emplace_back(this - > x + this - > w / 4, this - > y - this - > h / 4, uniformnessBottomRight);
+	auto uniformnessTopLeft = GetImprovedUniformnessOfArea(this->renderedResX / 2, this->renderedResY / 2, 0, 0, 2, 2);
+	choices.emplace_back(this->x - this->w / 4, this->y + this->h / 4, uniformnessTopLeft);
+	auto uniformnessTopRight = GetImprovedUniformnessOfArea(this->renderedResX / 2, this->renderedResY / 2, this->renderedResX / 2, 0, 2, 2);
+	choices.emplace_back(this->x + this->w / 4, this->y + this->h / 4, uniformnessTopRight);
+	auto uniformnessBottomLeft = GetImprovedUniformnessOfArea(this->renderedResX / 2, this->renderedResY / 2, 0, this->renderedResY / 2, 2, 2);
+	choices.emplace_back(this->x - this->w / 4, this->y - this->h / 4, uniformnessBottomLeft);
+	auto uniformnessBottomRight = GetImprovedUniformnessOfArea(this->renderedResX / 2, this->renderedResY / 2, this->renderedResX / 2, this->renderedResY / 2, 2, 2);
+	choices.emplace_back(this->x + this->w / 4, this->y - this->h / 4, uniformnessBottomRight);
 
 	w /= 2.0;
 	h /= 2.0;
