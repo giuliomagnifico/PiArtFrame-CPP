@@ -1,49 +1,82 @@
 #!/bin/bash
 
+set -u
+
 file="./main.c"
-target_line=14
-read -p "Enter the number of minutes to render the new image on the display: " minutes
+default_minutes=15
+
+read -r -p "Enter the number of minutes to render the new image on the display [$default_minutes]: " minutes
+minutes=${minutes:-$default_minutes}
+
+if ! [[ "$minutes" =~ ^[0-9]+$ ]] || [ "$minutes" -le 0 ]; then
+    echo "Error: please enter a positive integer number of minutes."
+    exit 1
+fi
+
 seconds=$((minutes * 60))
 new_line="static constexpr unsigned long SecondsBetweenImages = $seconds;"
 
-if [ -f "$file" ]; then
-    sed -i "${target_line}s|^.*$|$new_line|" "$file"
-    echo "Updated line $target_line in $file with the new update interval of $minutes minutes ($seconds seconds)."
-else
+if [ ! -f "$file" ]; then
     echo "Error: File $file not found!"
     exit 1
 fi
 
+if ! grep -q '^static constexpr unsigned long SecondsBetweenImages = ' "$file"; then
+    echo "Error: SecondsBetweenImages setting not found in $file"
+    exit 1
+fi
+
+sed -i "s|^static constexpr unsigned long SecondsBetweenImages = .*;|$new_line|" "$file"
+echo "Updated $file with the new update interval of $minutes minutes ($seconds seconds)."
+
 show_spinner() {
-    local pid=$!
+    local pid="$1"
     local delay=0.1
-    local spinstr='|/-\'
+    local spinstr='|/-\\'
+
     echo "Compiling the project with 'make', please wait..."
-    while [ "$(ps a | awk '{print $1}' | grep $pid)" ]; do
-        local temp=${spinstr#?}
+    while kill -0 "$pid" 2>/dev/null; do
         printf " [%c]  " "$spinstr"
-        spinstr=$temp${spinstr%"$temp"}
-        sleep $delay
+        spinstr="${spinstr#?}${spinstr%${spinstr#?}}"
+        sleep "$delay"
         printf "\b\b\b\b\b\b"
     done
-    echo "Done!"
+    printf "      \b\b\b\b\b\b"
 }
 
-make & show_spinner
+make &
+make_pid=$!
+show_spinner "$make_pid"
 
-read -p "Would you like to add a cron job to launch PiArtFrame at login? (yes/no): " response
-
-if [[ "$response" == "yes" ]]; then
-    current_dir=$(pwd)
-    cron_job="@reboot sleep 15 && cd $current_dir && ./piArtFrame"
-    comment="##PiArtFrame"
-    (sudo crontab -l | grep -q "$cron_job") || {
-        echo "Adding PiArtFrame to the crontab for @reboot..."
-        (sudo crontab -l 2>/dev/null; echo "$comment"; echo "$cron_job") | sudo crontab -
-        echo "Cron job added successfully! After reboot, the system will wait 15 seconds and then launch PiArtFrame."
-    }
-elif [[ "$response" == "no" ]]; then
-    echo "Okay, the cron job was not added. You can add it manually later if needed."
+if wait "$make_pid"; then
+    echo "Compilation completed successfully!"
 else
-    echo "Invalid response. Please answer yes or no."
+    status=$?
+    echo "Error: compilation failed with exit code $status."
+    exit "$status"
 fi
+
+read -r -p "Would you like to add a cron job to launch PiArtFrame at boot? (yes/no): " response
+
+case "$response" in
+    yes)
+        current_dir=$(pwd)
+        cron_job="@reboot sleep 15 && cd \"$current_dir\" && ./piArtFrame"
+        comment="##PiArtFrame"
+
+        if crontab -l 2>/dev/null | grep -Fqx "$cron_job"; then
+            echo "Cron job already exists."
+        else
+            echo "Adding PiArtFrame to the current user's crontab for @reboot..."
+            (crontab -l 2>/dev/null; echo "$comment"; echo "$cron_job") | crontab -
+            echo "Cron job added successfully! After reboot, the system will wait 15 seconds and then launch PiArtFrame."
+        fi
+        ;;
+    no)
+        echo "Okay, the cron job was not added. You can add it manually later if needed."
+        ;;
+    *)
+        echo "Invalid response. Please answer yes or no."
+        exit 1
+        ;;
+esac
