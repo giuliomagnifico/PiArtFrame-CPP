@@ -16,9 +16,6 @@ OBJ_C_Examples=$(DIR_Examples)/EPD_7in5_V2_test.c
 OBJ_C=$(wildcard $(OBJ_C_EPD) $(DIR_GUI)/*.c ${OBJ_C_Examples} ${DIR_Examples}/ImageData2.c ${DIR_Examples}/ImageData.c ${DIR_FONTS}/*.c ${DIR_Main}/*.cpp ${DIR_Main}/*.c)
 OBJ_O=$(patsubst %.c,${DIR_BIN}/%.o,$(notdir ${OBJ_C}))
 
-# RPI Hardware-specific object files
-RPI_DEV_C=$(wildcard $(DIR_BIN)/dev_hardware_SPI.o $(DIR_BIN)/RPI_gpiod.o $(DIR_BIN)/DEV_Config.o)
-
 # Debug flag
 DEBUG=-D DEBUG
 
@@ -28,15 +25,21 @@ USELIB_RPI=USE_LGPIO_LIB
 # Libraries for Raspberry Pi hardware control
 LIB_RPI=-Wl,--gc-sections
 ifeq ($(USELIB_RPI), USE_BCM2835_LIB)
-    LIB_RPI += -lbcm2835 -lm 
+    LIB_RPI += -lbcm2835 -lm
 else ifeq ($(USELIB_RPI), USE_WIRINGPI_LIB)
-    LIB_RPI += -lwiringPi -lm 
+    LIB_RPI += -lwiringPi -lm
 else ifeq ($(USELIB_RPI), USE_LGPIO_LIB)
-    LIB_RPI += -llgpio -lm 
+    LIB_RPI += -llgpio -lm
 else ifeq ($(USELIB_RPI), USE_DEV_LIB)
-    LIB_RPI += -lgpiod -lm 
+    LIB_RPI += -lgpiod -lm
 endif
 DEBUG_RPI=-D $(USELIB_RPI) -D RPI
+
+# Hardware-specific object files. DEV_Config is always required.
+RPI_DEV_C=$(DIR_BIN)/DEV_Config.o
+ifeq ($(USELIB_RPI), USE_DEV_LIB)
+    RPI_DEV_C += $(DIR_BIN)/dev_hardware_SPI.o $(DIR_BIN)/RPI_gpiod.o
+endif
 
 # Compiler and flags
 CC=g++
@@ -47,7 +50,7 @@ CFLAGS+=$(MSG) -D $(EPD) -std=c++17
 TARGET=piArtFrame
 
 # Phony target for RPI and cleaning
-.PHONY: RPI clean
+.PHONY: all RPI RPI_DEV clean
 
 # Main targets
 all: RPI
@@ -55,7 +58,7 @@ all: RPI
 RPI: RPI_DEV RPI_epd
 
 # Link the object files to create the final executable
-RPI_epd: ${OBJ_O}
+RPI_epd: ${OBJ_O} ${RPI_DEV_C}
 	@echo $(@)
 	$(CC) $(CFLAGS) -D RPI $(OBJ_O) $(RPI_DEV_C) -I $(DIR_Config) -I $(DIR_GUI) -I $(DIR_EPD) -o $(TARGET) $(LIB_RPI) $(DEBUG)
 
@@ -85,13 +88,23 @@ ${DIR_BIN}/%.o: $(DIR_Main)/%.c
 ${DIR_BIN}/%.o: $(DIR_Main)/%.cpp
 	$(CC) $(CFLAGS) -c $< -o $@ -I $(DIR_Examples) -I $(DIR_Config) -I $(DIR_GUI) -I $(DIR_Main) -I $(DIR_EPD) $(DEBUG)
 
-# Build the RPI-specific hardware files
-RPI_DEV:
-	$(CC) $(CFLAGS) $(DEBUG_RPI) -c $(DIR_Config)/dev_hardware_SPI.c -o $(DIR_BIN)/dev_hardware_SPI.o $(LIB_RPI) $(DEBUG)
-	$(CC) $(CFLAGS) $(DEBUG_RPI) -c $(DIR_Config)/RPI_gpiod.c -o $(DIR_BIN)/RPI_gpiod.o $(LIB_RPI) $(DEBUG)
-	$(CC) $(CFLAGS) $(DEBUG_RPI) -c $(DIR_Config)/DEV_Config.c -o $(DIR_BIN)/DEV_Config.o $(LIB_RPI) $(DEBUG)
+# Build Raspberry Pi hardware support.
+RPI_DEV: $(DIR_BIN)/DEV_Config.o
+
+$(DIR_BIN)/DEV_Config.o: $(DIR_Config)/DEV_Config.c
+	$(CC) $(CFLAGS) $(DEBUG_RPI) -c $< -o $@ -I $(DIR_Config) $(DEBUG)
+
+ifeq ($(USELIB_RPI), USE_DEV_LIB)
+$(DIR_BIN)/dev_hardware_SPI.o: $(DIR_Config)/dev_hardware_SPI.c
+	$(CC) $(CFLAGS) $(DEBUG_RPI) -c $< -o $@ -I $(DIR_Config) $(DEBUG)
+
+$(DIR_BIN)/RPI_gpiod.o: $(DIR_Config)/RPI_gpiod.c
+	$(CC) $(CFLAGS) $(DEBUG_RPI) -c $< -o $@ -I $(DIR_Config) $(DEBUG)
+
+RPI_DEV: $(DIR_BIN)/dev_hardware_SPI.o $(DIR_BIN)/RPI_gpiod.o
+endif
 
 # Clean up object files and the target executable
 clean:
-	rm -f $(DIR_BIN)/*.* 
+	rm -f $(DIR_BIN)/*.*
 	rm -f $(TARGET)
