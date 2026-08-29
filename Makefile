@@ -14,7 +14,7 @@ OBJ_C_Examples=$(DIR_Examples)/EPD_7in5_V2_test.c
 
 # Source files
 OBJ_C=$(wildcard $(OBJ_C_EPD) $(DIR_GUI)/*.c ${OBJ_C_Examples} ${DIR_Examples}/ImageData2.c ${DIR_Examples}/ImageData.c ${DIR_FONTS}/*.c ${DIR_Main}/*.cpp ${DIR_Main}/*.c)
-OBJ_O=$(patsubst %.c,${DIR_BIN}/%.o,$(notdir ${OBJ_C}))
+OBJ_O=$(patsubst %.cpp,${DIR_BIN}/%.o,$(patsubst %.c,${DIR_BIN}/%.o,$(notdir ${OBJ_C})))
 
 # Debug flag
 DEBUG=-D DEBUG
