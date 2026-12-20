@@ -48,43 +48,28 @@ int main(void) {
     Paint_SelectImage(img);
 
     JuliaSet julia;
-    julia.InitJuliaSet();
-    julia.SetRender(img);
-
-    bool isFirstImage = true;
-    unsigned int numberOfZooms = 1;
+    auto nextRefresh = steady_clock::now();
 
     while (true) {
-        steady_clock::time_point beforeRender = steady_clock::now();
         cout << "Starting render..." << endl;
-        julia.Render(EPD_7IN5_V2_WIDTH, EPD_7IN5_V2_HEIGHT);
-        cout << "Render complete!" << endl;
-        steady_clock::time_point afterRender = steady_clock::now();
+        const bool ready = julia.Render(EPD_7IN5_V2_WIDTH, EPD_7IN5_V2_HEIGHT);
 
-        if (!isFirstImage) {
-            while (static_cast<unsigned long>(duration_cast<seconds>(afterRender - beforeRender).count()) < SecondsBetweenImages) {
-                sleep(5);
-                afterRender = steady_clock::now();
-            }
+        while (steady_clock::now() < nextRefresh) {
+            sleep(5);
+        }
+
+        if (ready) {
+            cout << "Drawing image..." << endl;
+            EPD_7IN5_V2_Init();
+            EPD_7IN5_V2_Clear();
+            DEV_Delay_ms(500);
+            EPD_7IN5_V2_Display(img);
+            EPD_7IN5_V2_Sleep();
+            cout << "Draw completed!" << endl;
         } else {
-            isFirstImage = false;
+            cout << "No new image selected. Keeping the current image." << endl;
         }
-
-        cout << "Drawing image..." << endl;
-
-        EPD_7IN5_V2_Init();
-        EPD_7IN5_V2_Clear();
-        DEV_Delay_ms(500);
-        EPD_7IN5_V2_Display(img);
-        EPD_7IN5_V2_Sleep();
-        cout << "Draw completed!" << endl;
-
-        julia.ZoomOnInterestingArea();
-
-        if (numberOfZooms % 50 == 0) {
-            julia.InitJuliaSet();
-        }
-        numberOfZooms++;
+        nextRefresh = steady_clock::now() + seconds(SecondsBetweenImages);
     }
 
     free(img);

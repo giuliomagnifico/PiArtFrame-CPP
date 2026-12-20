@@ -6,6 +6,14 @@ Tweaked C++ port by [kevlol](https://github.com/kevlol) of the [runezor/PiArtFra
 - I also added a simple bash script to set it up.
 
 
+## Julia set rendering
+
+PaintPi samples random close-ups of the Julia set for `c = -0.8 + 0.145i`.
+It checks up to 12 low-resolution previews, skips compositions similar to
+recent images, and renders only the selected view at full resolution.
+If no preview qualifies, the display keeps its current image. The log shows
+the center coordinates and width of each selected view.
+
 ## Final result
 
 ![final-2](https://github.com/user-attachments/assets/f3e66f7a-36e1-498d-a780-91780960e283)
@@ -39,7 +47,7 @@ apt install gcc g++ make liblgpio-dev -y
 ```
 To install and run this project, just download it:
 ```
-git clone https://github.com/giuliomagnifico/PiArtFrame-CPP
+git clone --branch julia-set https://github.com/giuliomagnifico/PiArtFrame-CPP.git
 ```
 `cd`intro the folder *PiArtFrame-CPP* and launch the `config.sh` file using:
 ```
