@@ -6,6 +6,12 @@ Tweaked C++ port by [kevlol](https://github.com/kevlol) of the [runezor/PiArtFra
 - I also added a simple bash script to set it up.
 
 
+## Mandelbrot startup
+
+The display starts with three close-ups chosen for their branching shapes.
+The first appears as soon as it is ready, and the next two follow at the
+configured interval. PaintPi then resumes automatic exploration.
+
 ## Final result
 
 ![final-2](https://github.com/user-attachments/assets/f3e66f7a-36e1-498d-a780-91780960e283)

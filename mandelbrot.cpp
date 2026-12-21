@@ -46,6 +46,12 @@ void MandelbrotSet::Render(UWORD xResolution, UWORD yResolution) {
 	std::vector < std::thread > threads;
 	std::mutex mutex;
 	static int imageIndex = 0;
+	constexpr double startingViews[][3] = {
+		{-1.399, 0.013, 0.024},
+		{-1.394, 0.014, 0.026},
+		{-1.402, 0.006, 0.020},
+	};
+	const bool startingView = imageIndex < 3;
 	bool validImage = false;
 	int blackPixelCount = 0;
 	int totalPixelCount = xResolution * yResolution;
@@ -58,12 +64,12 @@ void MandelbrotSet::Render(UWORD xResolution, UWORD yResolution) {
 
 	int iter = (50 + std::max(0.0, -log10(w)) * 100); 
 	iter += rand() % 50; 
+	std::vector<double> xCoordinates(xResolution);
 	auto renderChunk = [ & ](int startY, int endY, int & localBlackPixelCount) {
 		for(int i = startY; i < endY; ++i) {
+			const double p_y = y - h / 2.0 + (double) i / (double) yResolution * h;
 			for(int j = 0; j < xResolution; ++j) {
-				double p_x = this->x - this->w / 2.0 + (double) j / (double) xResolution * this->w;
-				double p_y = this->y - this->h / 2.0 + (double) i / (double) yResolution * this->h;
-				bool isMandelPoint = IsMandelPoint(p_x, p_y, iter);
+				bool isMandelPoint = IsMandelPoint(xCoordinates[j], p_y, iter);
 				if(isMandelPoint) {
 					localBlackPixelCount++;
 				}
@@ -74,15 +80,21 @@ void MandelbrotSet::Render(UWORD xResolution, UWORD yResolution) {
 	while(!validImage) {
 		blackPixelCount = 0;
 
-		if(imageIndex == 0) {
-			if(w / h != aspectRatio) {
-				h = w / aspectRatio;
-			}
+		if(startingView) {
+			x = startingViews[imageIndex][0];
+			y = startingViews[imageIndex][1];
+			w = startingViews[imageIndex][2];
+			h = w / aspectRatio;
+			iter = 115;
+			std::cout << "Mandelbrot view: x=" << x << " y=" << y << " width=" << w << std::endl;
 		} else {
 			ZoomOnInterestingArea();
 			h = w / aspectRatio; 
 		}
 		imageIndex++;
+		for(int j = 0; j < xResolution; ++j) {
+			xCoordinates[j] = x - w / 2.0 + (double) j / (double) xResolution * w;
+		}
 		std::vector < int > localBlackCounts(numThreads, 0);
 		for(int t = 0; t < numThreads; ++t) {
 			int startY = t * chunkSize;
@@ -97,7 +109,7 @@ void MandelbrotSet::Render(UWORD xResolution, UWORD yResolution) {
 		for(int count: localBlackCounts) {
 			blackPixelCount += count;
 		}
-		if(blackPixelCount >= minBlackPixelCount && blackPixelCount <= maxBlackPixelCount) {
+		if(startingView || (blackPixelCount >= minBlackPixelCount && blackPixelCount <= maxBlackPixelCount)) {
 			validImage = true;
 		} else {
 			retryCount++;
