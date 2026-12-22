@@ -46,7 +46,7 @@ To install this `julia-set` and run this project:
 ```
 git clone --branch julia-set https://github.com/giuliomagnifico/PiArtFrame-CPP.git
 ```
-`cd`intro the folder *PiArtFrame-CPP* and launch the `config.sh` file using:
+`cd` intro the folder *PiArtFrame-CPP* and launch the `config.sh` file using:
 ```
 bash config.sh
 ```
