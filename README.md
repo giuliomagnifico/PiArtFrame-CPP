@@ -41,9 +41,10 @@ After that, you'll need to install some software based on your PI OS. I'm using 
 ```
 apt install gcc g++ make liblgpio-dev -y
 ```
-To install and run this project, just download it:
+To install this `julia-set` and run this project:
+
 ```
-git clone https://github.com/giuliomagnifico/PiArtFrame-CPP
+git clone --branch julia-set https://github.com/giuliomagnifico/PiArtFrame-CPP.git
 ```
 `cd`intro the folder *PiArtFrame-CPP* and launch the `config.sh` file using:
 ```
