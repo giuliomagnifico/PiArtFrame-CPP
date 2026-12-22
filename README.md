@@ -71,7 +71,9 @@ Enjoy the fractals!
 
 You can use any Waveshare display, also smaller or bigger, but you have to change the [main.c](main.c) and [Makefile](Makefile) code according to the EPD library of your e-paper. The libraries are all included inside the [lib folder](lib/waveshare/e-Paper) of this repository.
 
-I've already broken one display because of the thin, delicate connector, so I suggest you put some tape on it:
 
+### Warning
+
+The display's ribbon cable is very fragile. I've already broken one display by straining the connector, so I recommend putting a piece of tape on the cable:
+ 
 <img width="6058" height="4032" alt="fix nastro-optimized" src="https://github.com/user-attachments/assets/4c4800c6-00a9-4aa8-92fc-73bbedffcb20" />
-
