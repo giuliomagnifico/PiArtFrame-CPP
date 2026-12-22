@@ -1,18 +1,9 @@
-Tweaked C++ port by [kevlol](https://github.com/kevlol) of the [runezor/PiArtFrame](https://github.com/runezor/PiArtFrame) python project. 
+PiArtFrame is a C++ port of [runezor/PiArtFrame](https://github.com/runezor/PiArtFrame), originally ported by [kevlol](https://github.com/kevlol). It displays black-and-white fractal close-ups on a Waveshare e-paper panel.
 
-**Changes**
-- The concept is the same, but the rendering algorithm is different.
-- The repository includes separate branches for [Mandelbrot](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/mandelbrot-set) and the [Julia set](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/julia-set).
-- I also added a simple bash script to set it up.
-
-
-## Julia set rendering
-
-PaintPi samples random close-ups of the Julia set for `c = -0.8 + 0.145i`.
-It checks up to 12 low-resolution previews, skips compositions similar to
-recent images, and renders only the selected view at full resolution.
-If no preview qualifies, the display keeps its current image. The log shows
-the center coordinates and width of each selected view.
+| Branch | How it explores |
+| --- | --- |
+| [Mandelbrot](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/mandelbrot-set) | Randomly varies the center and zoom around three regions near `Re(c) = -1.4`, chosen for their thin, branching structures. |
+| [Julia set](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/julia-set) | Randomly varies the center and zoom around `z = -1`, keeping `c = -0.8 + 0.145i` fixed. |
 
 ## Final result
 
@@ -47,7 +38,7 @@ apt install gcc g++ make liblgpio-dev -y
 ```
 To install and run this project, just download it:
 ```
-git clone --branch julia-set https://github.com/giuliomagnifico/PiArtFrame-CPP.git
+git clone https://github.com/giuliomagnifico/PiArtFrame-CPP
 ```
 `cd`intro the folder *PiArtFrame-CPP* and launch the `config.sh` file using:
 ```
@@ -55,11 +46,13 @@ bash config.sh
 ```
 It will ask you how many minutes you want between creating new images on the display (default is 15). After that, it will compile the code with your settings and add the command to launch PiArtFrame at every reboot.
 
-### Render the Julia instead of Mandelbrot
+### Render the Mandelbrot set instead of the Julia set
 
-If you want to use the [Julia set](https://en.wikipedia.org/wiki/Julia_set) fractal instead of the Mandelbrot, do the same steps but using the "julia-set" branch:
+To render the [Mandelbrot set](https://en.wikipedia.org/wiki/Mandelbrot_set), follow the same installation steps using the `mandelbrot-set` branch:
 
-`git clone --branch julia-set https://github.com/giuliomagnifico/PiArtFrame-CPP.git`
+```bash
+git clone --branch mandelbrot-set https://github.com/giuliomagnifico/PiArtFrame-CPP.git
+```
 
 and 
 
@@ -79,3 +72,10 @@ Enjoy the fractals!
 
 
 You can use any Waveshare display, also smaller or bigger, but you have to change the [main.c](main.c) and [Makefile](Makefile) code according to the EPD library of your e-paper. The libraries are all included inside the [lib folder](lib/waveshare/e-Paper) of this repository.
+
+### Warning
+
+The display's ribbon cable is very fragile. I've already broken one display by straining the connector, so I recommend putting a piece of tape on the cable:
+ 
+<img width="6058" height="4032" alt="fix nastro-optimized" src="https://github.com/user-attachments/assets/4c4800c6-00a9-4aa8-92fc-73bbedffcb20" />
+
