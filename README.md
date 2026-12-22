@@ -1,17 +1,9 @@
-Tweaked C++ port by [kevlol](https://github.com/kevlol) of the [runezor/PiArtFrame](https://github.com/runezor/PiArtFrame) python project. 
+PiArtFrame is a C++ port of [runezor/PiArtFrame](https://github.com/runezor/PiArtFrame), originally ported by [kevlol](https://github.com/kevlol). It displays black-and-white fractal close-ups on a Waveshare e-paper panel.
 
-**Changes**
-- The concept is the same, but the rendering algorithm is different.
-- The repository includes separate branches for [Mandelbrot](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/mandelbrot-set) and the [Julia set](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/julia-set).
-- I also added a simple bash script to set it up.
-
-
-## Mandelbrot startup
-
-PaintPi chooses a random close-up from the first update, exploring around
-regions with thin branches. It checks up to two low-resolution previews
-per cycle and renders only the selected view at full resolution. If
-neither preview qualifies, the display keeps its current image.
+| Branch | How it explores |
+| --- | --- |
+| [Mandelbrot](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/mandelbrot-set) | Randomly varies the center and zoom around three regions near `Re(c) = -1.4`, chosen for their thin, branching structures. |
+| [Julia set](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/julia-set) | Randomly varies the center and zoom around `z = -1`, keeping `c = -0.8 + 0.145i` fixed. |
 
 ## Final result
 
@@ -78,3 +70,8 @@ Enjoy the fractals!
 
 
 You can use any Waveshare display, also smaller or bigger, but you have to change the [main.c](main.c) and [Makefile](Makefile) code according to the EPD library of your e-paper. The libraries are all included inside the [lib folder](lib/waveshare/e-Paper) of this repository.
+
+I've already broken one display because of the thin, delicate connector, so I suggest you put some tape on it:
+
+<img width="6058" height="4032" alt="fix nastro-optimized" src="https://github.com/user-attachments/assets/4c4800c6-00a9-4aa8-92fc-73bbedffcb20" />
+
