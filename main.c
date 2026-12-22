@@ -11,7 +11,7 @@
 using namespace std;
 using namespace chrono;
 
- static constexpr unsigned long SecondsBetweenImages = 60 * 60;
+static constexpr unsigned long SecondsBetweenImages = 60 * 60;
 
 // SIGINT handler
 void Handler(int signo) {
