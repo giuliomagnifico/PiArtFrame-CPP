@@ -1,24 +1,16 @@
 #include "DEV_Config.h"
+#include <random>
 
 class MandelbrotSet {
-	public: void InitMandelbrotSet();
-	void Render(UWORD xResolution, UWORD yResolution);
-	void SetRender(UBYTE * image);
-	UBYTE * GetRender() {
-		return rendered;
-	};
-	void ZoomOnInterestingArea();
-	private: bool IsMandelPoint(double x, double y, int iterations);
-	unsigned long long GetUniformnessOfArea(double fW, double fH, int xOffset, int yOffset, int wDiv, int hDiv);
-	bool IsAreaUniform(int xOffset, int yOffset, double fW, double fH, int wDiv, int hDiv, double wStart, double hStart);
-	double GetImprovedUniformnessOfArea(double fW, double fH, int xOffset, int yOffset, int wDiv, int hDiv);
-	UBYTE * rendered;
-	double w;
-	double h;
-	double x;
-	double y;
-	UWORD renderedResX;
-	UWORD renderedResY;
-	double centerX;
-	double centerY;
+public:
+    bool Render(UWORD width, UWORD height);
+
+private:
+    static constexpr int SignatureSize = 20 * 12;
+    static constexpr int HistorySize = 6;
+    std::mt19937 random{std::random_device{}()};
+    int initialView = 0;
+    UBYTE history[HistorySize][SignatureSize];
+    int historyCount = 0;
+    int nextSignature = 0;
 };
