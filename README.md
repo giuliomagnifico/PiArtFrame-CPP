@@ -1,6 +1,9 @@
 PiArtFrame is a C++ port of [runezor/PiArtFrame](https://github.com/runezor/PiArtFrame), originally ported by [kevlol](https://github.com/kevlol). It displays black-and-white fractal close-ups on a Waveshare e-paper panel.
 
-For more details, see this post: [cPiArtFrame | etcetera](https://giuliomagnifico.blog/post/2024-09-13-cpiartframe/)
+> [!NOTE]
+> For more details, see this post on my blog: [cPiArtFrame | etcetera](https://giuliomagnifico.blog/post/2024-09-13-cpiartframe/)
+
+### Rendering details 
 
 | Branch | How it explores |
 | --- | --- |
