@@ -1,193 +1,143 @@
 #include "mandelbrot.hpp"
 #include "GUI_Paint.h"
-#include <random>
-#include <thread>
-#include <vector>
-#include <mutex>
-#include <cmath>
+
 #include <algorithm>
-#include <iostream>
-#include <tuple>
+#include <cmath>
 
-void MandelbrotSet::SetRender(UBYTE * image) {
-	rendered = image;
+namespace {
+constexpr int PreviewWidth = 100;
+constexpr int PreviewHeight = 60;
+constexpr int MaxAttempts = 2;
+
+struct View {
+    double x;
+    double y;
+    double width;
+};
+
+constexpr View StartingViews[] = {
+    {-1.399, 0.013, 0.024},
+    {-1.394, 0.014, 0.026},
+    {-1.402, 0.006, 0.020},
+};
+
+bool isBlack(double x, double y, int iterations) {
+    double real = x;
+    double imaginary = y;
+    for (int i = 0; i < iterations; ++i) {
+        const double nextReal = real * real - imaginary * imaginary + x;
+        imaginary = 2.0 * real * imaginary + y;
+        real = nextReal;
+        if (real * real + imaginary * imaginary > 4.0) {
+            return false;
+        }
+    }
+    return true;
 }
 
-void MandelbrotSet::InitMandelbrotSet() {
-	w = 4.0;
-	h = 2.0;
-	if(renderedResX > 0 && renderedResY > 0) {
-		double aspectRatio = (double) renderedResX / (double) renderedResY;
-		h = w / aspectRatio;
-	}
-	x = -1.0;
-	y = 0.0;
-	renderedResX = 0;
-	renderedResY = 0;
-	srand(time(0));
-}
-bool MandelbrotSet::IsMandelPoint(double fX, double fY, int iterations) {
-	double z_x = fX;
-	double z_y = fY;
-	for(int i = 0; i < iterations; ++i) {
-		double z_x_old = z_x;
-		z_x = z_x * z_x - z_y * z_y + fX;
-		z_y = 2.0 * z_x_old * z_y + fY;
-		if(z_x * z_x + z_y * z_y > 4.0) {
-			return false;
-		}
-	}
-	return true;
+void render(const View &view, int width, int height, double aspectRatio,
+            int iterations, UBYTE *preview) {
+    const double viewHeight = view.width / aspectRatio;
+    const double left = view.x - view.width / 2.0;
+    const double top = view.y - viewHeight / 2.0;
+    const double dx = view.width / width;
+    const double dy = viewHeight / height;
+
+    for (int y = 0; y < height; ++y) {
+        const double imaginary = top + y * dy;
+        for (int x = 0; x < width; ++x) {
+            const bool black = isBlack(left + x * dx, imaginary, iterations);
+            if (preview) {
+                preview[y * width + x] = black;
+            } else {
+                Paint_SetPixel(x, y, black ? BLACK : WHITE);
+            }
+        }
+    }
 }
 
-void MandelbrotSet::Render(UWORD xResolution, UWORD yResolution) {
-	const int numThreads = 4;
-	int chunkSize = yResolution / numThreads;
-	std::vector < std::thread > threads;
-	std::mutex mutex;
-	static int imageIndex = 0;
-	constexpr double startingViews[][3] = {
-		{-1.399, 0.013, 0.024},
-		{-1.394, 0.014, 0.026},
-		{-1.402, 0.006, 0.020},
-	};
-	const bool startingView = imageIndex < 3;
-	bool validImage = false;
-	int blackPixelCount = 0;
-	int totalPixelCount = xResolution * yResolution;
-	int retryCount = 0;
-	const int maxRetries = 20;
-	const int minBlackPixelCount = totalPixelCount * 0.2;
-	const int maxBlackPixelCount = totalPixelCount * 0.9;
-
-	double aspectRatio = (double) xResolution / (double) yResolution;
-
-	int iter = (50 + std::max(0.0, -log10(w)) * 100); 
-	iter += rand() % 50; 
-	std::vector<double> xCoordinates(xResolution);
-	auto renderChunk = [ & ](int startY, int endY, int & localBlackPixelCount) {
-		for(int i = startY; i < endY; ++i) {
-			const double p_y = y - h / 2.0 + (double) i / (double) yResolution * h;
-			for(int j = 0; j < xResolution; ++j) {
-				bool isMandelPoint = IsMandelPoint(xCoordinates[j], p_y, iter);
-				if(isMandelPoint) {
-					localBlackPixelCount++;
-				}
-				Paint_SetPixel(j, i, isMandelPoint ? BLACK : WHITE);
-			}
-		}
-	};
-	while(!validImage) {
-		blackPixelCount = 0;
-
-		if(startingView) {
-			x = startingViews[imageIndex][0];
-			y = startingViews[imageIndex][1];
-			w = startingViews[imageIndex][2];
-			h = w / aspectRatio;
-			iter = 115;
-			std::cout << "Mandelbrot view: x=" << x << " y=" << y << " width=" << w << std::endl;
-		} else {
-			ZoomOnInterestingArea();
-			h = w / aspectRatio; 
-		}
-		imageIndex++;
-		for(int j = 0; j < xResolution; ++j) {
-			xCoordinates[j] = x - w / 2.0 + (double) j / (double) xResolution * w;
-		}
-		std::vector < int > localBlackCounts(numThreads, 0);
-		for(int t = 0; t < numThreads; ++t) {
-			int startY = t * chunkSize;
-			int endY = (t == numThreads - 1) ? yResolution : (t + 1) * chunkSize;
-			threads.emplace_back(renderChunk, startY, endY, std::ref(localBlackCounts[t]));
-		}
-		for(auto & thread: threads) {
-			if(thread.joinable()) {
-				thread.join();
-			}
-		}
-		for(int count: localBlackCounts) {
-			blackPixelCount += count;
-		}
-		if(startingView || (blackPixelCount >= minBlackPixelCount && blackPixelCount <= maxBlackPixelCount)) {
-			validImage = true;
-		} else {
-			retryCount++;
-			if(retryCount >= maxRetries) {
-				std::cout << "Max retries reached. Exploring a new random region." << std::endl;
-				x = (rand() % 10000 - 5000) / 1000.0;
-				y = (rand() % 8000 - 4000) / 1000.0;
-				w = std::min(1.5, w); 
-				h = w / aspectRatio;
-				retryCount = 0;
-			} else {
-
-				x += ((rand() % 1000) - 500) / 100.0; 
-				y += ((rand() % 1000) - 500) / 100.0;
-				double zoomFactor = 1.0 + ((rand() % 200) / 100.0); 
-				w *= zoomFactor;
-				h = w / aspectRatio; 
-				if(w > 1.0) w = 1.0;
-				if(w < 0.05) w = 0.05;
-				std::cout << "Exploring new region: retry " << retryCount << " with zoom factor " << zoomFactor << std::endl;
-			}
-		}
-		threads.clear();
-	}
+bool hasDetail(const UBYTE *preview) {
+    int black = 0;
+    int edges = 0;
+    for (int y = 0; y < PreviewHeight; ++y) {
+        for (int x = 0; x < PreviewWidth; ++x) {
+            const int index = y * PreviewWidth + x;
+            black += preview[index];
+            if ((x > 0 && preview[index] != preview[index - 1]) ||
+                (y > 0 && preview[index] != preview[index - PreviewWidth])) {
+                ++edges;
+            }
+        }
+    }
+    const int pixels = PreviewWidth * PreviewHeight;
+    return black >= pixels * 5 / 100 && black <= pixels * 85 / 100 &&
+           edges >= 60 && edges <= pixels / 5;
 }
-double MandelbrotSet::GetImprovedUniformnessOfArea(double fW, double fH, int xOffset, int yOffset, int wDiv, int hDiv) {
-	unsigned long long numWhite = 0;
-	unsigned long long numBlack = 0;
-	double totalPixels = fW * fH;
-	for(int wStart = 0; wStart < fW; ++wStart) {
-		for(int hStart = 0; hStart < fH; ++hStart) {
-			int xPointIndex = xOffset + wStart;
-			int yPointIndex = yOffset + hStart;
-			if(Paint_GetPixel(xPointIndex, yPointIndex) == WHITE) numWhite++;
-			else numBlack++;
-		}
-	}
-
-	return std::max((double) numWhite / totalPixels, (double) numBlack / totalPixels);
 }
 
-void MandelbrotSet::ZoomOnInterestingArea() {
-	std::vector < std::tuple < double, double, double >> choices;
+bool MandelbrotSet::Render(UWORD width, UWORD height) {
+    const double aspectRatio = static_cast<double>(width) / height;
+    std::uniform_real_distribution<double> unit(0.0, 1.0);
+    std::uniform_int_distribution<int> pickView(0, 2);
+    UBYTE preview[PreviewWidth * PreviewHeight];
+    const bool starting = initialView < 3;
 
-	auto uniformnessTopLeft = GetImprovedUniformnessOfArea(this->renderedResX / 2, this->renderedResY / 2, 0, 0, 2, 2);
-	choices.emplace_back(this->x - this->w / 4, this->y + this->h / 4, uniformnessTopLeft);
-	auto uniformnessTopRight = GetImprovedUniformnessOfArea(this->renderedResX / 2, this->renderedResY / 2, this->renderedResX / 2, 0, 2, 2);
-	choices.emplace_back(this->x + this->w / 4, this->y + this->h / 4, uniformnessTopRight);
-	auto uniformnessBottomLeft = GetImprovedUniformnessOfArea(this->renderedResX / 2, this->renderedResY / 2, 0, this->renderedResY / 2, 2, 2);
-	choices.emplace_back(this->x - this->w / 4, this->y - this->h / 4, uniformnessBottomLeft);
-	auto uniformnessBottomRight = GetImprovedUniformnessOfArea(this->renderedResX / 2, this->renderedResY / 2, this->renderedResX / 2, this->renderedResY / 2, 2, 2);
-	choices.emplace_back(this->x + this->w / 4, this->y - this->h / 4, uniformnessBottomRight);
+    for (int attempt = 0; attempt < MaxAttempts; ++attempt) {
+        View view = StartingViews[starting ? initialView : pickView(random)];
+        if (!starting) {
+            // Explore around the branch-like regions chosen for the frame.
+            view.x += (unit(random) - 0.5) * view.width * 0.8;
+            view.y += (unit(random) - 0.5) * view.width * 0.5;
+            view.width *= std::pow(2.0, 2.0 * unit(random) - 1.0);
+        }
 
-	w /= 2.0;
-	h /= 2.0;
+        const int iterations = starting ? 115 :
+            115 + static_cast<int>(42 * std::max(0.0, std::log10(0.024 / view.width)));
+        render(view, PreviewWidth, PreviewHeight, aspectRatio, iterations, preview);
+        if (!starting && !hasDetail(preview)) {
+            continue;
+        }
 
-	choices.erase(std::remove_if(choices.begin(), choices.end(),
-		[](const std::tuple < double, double, double > & region) {
-			return std::get < 2 > (region) >= 0.98; 
-		}), choices.end());
+        UBYTE signature[SignatureSize];
+        for (int y = 0; y < 12; ++y) {
+            for (int x = 0; x < 20; ++x) {
+                int black = 0;
+                for (int dy = 0; dy < 5; ++dy) {
+                    for (int dx = 0; dx < 5; ++dx) {
+                        black += preview[(y * 5 + dy) * PreviewWidth + x * 5 + dx];
+                    }
+                }
+                signature[y * 20 + x] = black;
+            }
+        }
 
-	choices.erase(std::remove_if(choices.begin(), choices.end(),
-		[](const std::tuple < double, double, double > & region) {
-			return std::get < 2 > (region) <= 0.35; 
-		}), choices.end());
+        bool similar = false;
+        for (int i = 0; i < historyCount; ++i) {
+            int difference = 0;
+            for (int j = 0; j < SignatureSize; ++j) {
+                difference += std::abs(signature[j] - history[i][j]);
+            }
+            if (difference < SignatureSize * 2) {
+                similar = true;
+                break;
+            }
+        }
+        if (!starting && similar) {
+            continue;
+        }
 
-	std::random_device rd;
-	std::mt19937 g(rd());
-	if(!choices.empty()) {
-		std::shuffle(choices.begin(), choices.end(), g);
-		auto[newX, newY, _] = choices.front();
-		x = newX;
-		y = newY;
-	} else {
-
-		x += ((rand() % 100) - 50) / 1000.0;
-		y += ((rand() % 100) - 50) / 1000.0;
-	}
+        render(view, width, height, aspectRatio, iterations, nullptr);
+        std::copy(signature, signature + SignatureSize, history[nextSignature]);
+        nextSignature = (nextSignature + 1) % HistorySize;
+        if (historyCount < HistorySize) {
+            ++historyCount;
+        }
+        if (starting) {
+            ++initialView;
+        }
+        return true;
+    }
+    return false;
 }
 
 void explore_branch_like_areas(double & zoom_factor, double & pan_x, double & pan_y) {
