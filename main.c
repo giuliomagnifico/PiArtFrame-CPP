@@ -11,10 +11,9 @@
 using namespace std;
 using namespace chrono;
 
-// Define global variables
-static constexpr unsigned long SecondsBetweenImages = 60 * 60;
+ static constexpr unsigned long SecondsBetweenImages = 60 * 60;
 
-// SIGINT Handler function
+// SIGINT handler
 void Handler(int signo) {
     printf("\r\nHandler: exit\r\n");
     DEV_Module_Exit();
@@ -22,7 +21,6 @@ void Handler(int signo) {
 }
 
 int main(void) {
-    // Register signal handler
     signal(SIGINT, Handler);
 
     if (DEV_Module_Init() != 0) {
@@ -34,8 +32,8 @@ int main(void) {
     EPD_7IN5_V2_Clear();
     DEV_Delay_ms(500);
 
-    UWORD Imagesize = ((EPD_7IN5_V2_WIDTH % 8 == 0) ? 
-                        (EPD_7IN5_V2_WIDTH / 8) : 
+    UWORD Imagesize = ((EPD_7IN5_V2_WIDTH % 8 == 0) ?
+                        (EPD_7IN5_V2_WIDTH / 8) :
                         (EPD_7IN5_V2_WIDTH / 8 + 1)) * EPD_7IN5_V2_HEIGHT;
     UBYTE *img = NULL;
 
@@ -61,14 +59,13 @@ int main(void) {
         if (ready) {
             cout << "Drawing image..." << endl;
             EPD_7IN5_V2_Init();
-            EPD_7IN5_V2_Clear();
-            DEV_Delay_ms(500);
             EPD_7IN5_V2_Display(img);
             EPD_7IN5_V2_Sleep();
             cout << "Draw completed!" << endl;
         } else {
             cout << "No new image selected. Keeping the current image." << endl;
         }
+
         nextRefresh = steady_clock::now() + seconds(SecondsBetweenImages);
     }
 
