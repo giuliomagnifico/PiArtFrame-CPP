@@ -7,7 +7,7 @@
 namespace {
 constexpr int PreviewWidth = 100;
 constexpr int PreviewHeight = 60;
-constexpr int MaxAttempts = 2;
+constexpr int MaxAttempts = 15;
 
 struct View {
     double x;
