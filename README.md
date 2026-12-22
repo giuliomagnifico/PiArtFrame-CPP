@@ -2,15 +2,16 @@ Tweaked C++ port by [kevlol](https://github.com/kevlol) of the [runezor/PiArtFra
 
 **Changes**
 - The concept is the same, but the rendering algorithm is different.
-- You can also render the [Julia set](https://en.wikipedia.org/wiki/Julia_set) fractal instead of the Mandelbrot. Check out the [image](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/master?tab=readme-ov-file#mandelbrot-vs-julia) at the bottom of the README to compare the two fractals. For more details, read the [tips](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/master#tips).
+- The repository includes separate branches for [Mandelbrot](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/mandelbrot-set) and the [Julia set](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/julia-set).
 - I also added a simple bash script to set it up.
 
 
 ## Mandelbrot startup
 
-The display starts with three close-ups chosen for their branching shapes.
-The first appears as soon as it is ready, and the next two follow at the
-configured interval. PaintPi then resumes automatic exploration.
+PaintPi chooses a random close-up from the first update, exploring around
+regions with thin branches. It checks up to two low-resolution previews
+per cycle and renders only the selected view at full resolution. If
+neither preview qualifies, the display keeps its current image.
 
 ## Final result
 
@@ -76,4 +77,4 @@ Enjoy the fractals!
 ### Tips
 
 
-You can use any Waveshare display, also smaller or bigger, but you have to change the [main.c](main.c) and [Makefile](https://github.com/giuliomagnifico/PiArtFrame-CPP/blob/master/Makefile) code according to the EPD library of your e-paper. The libraries are all included inside the [lib folder](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/master/lib/waveshare/e-Paper) of this repository. 
+You can use any Waveshare display, also smaller or bigger, but you have to change the [main.c](main.c) and [Makefile](Makefile) code according to the EPD library of your e-paper. The libraries are all included inside the [lib folder](lib/waveshare/e-Paper) of this repository.

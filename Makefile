@@ -88,6 +88,8 @@ ${DIR_BIN}/%.o: $(DIR_Main)/%.c
 ${DIR_BIN}/%.o: $(DIR_Main)/%.cpp
 	$(CC) $(CFLAGS) -c $< -o $@ -I $(DIR_Examples) -I $(DIR_Config) -I $(DIR_GUI) -I $(DIR_Main) -I $(DIR_EPD) $(DEBUG)
 
+$(DIR_BIN)/main.o $(DIR_BIN)/mandelbrot.o: $(DIR_Main)/mandelbrot.hpp
+
 # Build Raspberry Pi hardware support.
 RPI_DEV: $(DIR_BIN)/DEV_Config.o
 
