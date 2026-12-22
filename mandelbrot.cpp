@@ -80,21 +80,18 @@ bool MandelbrotSet::Render(UWORD width, UWORD height) {
     std::uniform_real_distribution<double> unit(0.0, 1.0);
     std::uniform_int_distribution<int> pickView(0, 2);
     UBYTE preview[PreviewWidth * PreviewHeight];
-    const bool starting = initialView < 3;
 
     for (int attempt = 0; attempt < MaxAttempts; ++attempt) {
-        View view = StartingViews[starting ? initialView : pickView(random)];
-        if (!starting) {
-            // Explore around the branch-like regions chosen for the frame.
-            view.x += (unit(random) - 0.5) * view.width * 0.8;
-            view.y += (unit(random) - 0.5) * view.width * 0.5;
-            view.width *= std::pow(2.0, 2.0 * unit(random) - 1.0);
-        }
+        View view = StartingViews[pickView(random)];
+        // Explore around the branch-like regions chosen for the frame.
+        view.x += (unit(random) - 0.5) * view.width * 0.8;
+        view.y += (unit(random) - 0.5) * view.width * 0.5;
+        view.width *= std::pow(2.0, 2.0 * unit(random) - 1.0);
 
-        const int iterations = starting ? 115 :
+        const int iterations =
             115 + static_cast<int>(42 * std::max(0.0, std::log10(0.024 / view.width)));
         render(view, PreviewWidth, PreviewHeight, aspectRatio, iterations, preview);
-        if (!starting && !hasDetail(preview)) {
+        if (!hasDetail(preview)) {
             continue;
         }
 
@@ -122,7 +119,7 @@ bool MandelbrotSet::Render(UWORD width, UWORD height) {
                 break;
             }
         }
-        if (!starting && similar) {
+        if (similar) {
             continue;
         }
 
@@ -131,9 +128,6 @@ bool MandelbrotSet::Render(UWORD width, UWORD height) {
         nextSignature = (nextSignature + 1) % HistorySize;
         if (historyCount < HistorySize) {
             ++historyCount;
-        }
-        if (starting) {
-            ++initialView;
         }
         return true;
     }
