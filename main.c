@@ -5,7 +5,7 @@
 #include <time.h>
 #include <iostream>
 #include <chrono>
-#include <unistd.h>  // For sleep()
+#include <unistd.h>
 #include "mandelbrot.hpp"
 
 using namespace std;
@@ -13,7 +13,6 @@ using namespace chrono;
 
 static constexpr unsigned long SecondsBetweenImages = 60 * 60;
 
-// SIGINT handler
 void Handler(int signo) {
     printf("\r\nHandler: exit\r\n");
     DEV_Module_Exit();
@@ -31,6 +30,7 @@ int main(void) {
     EPD_7IN5_V2_Init();
     EPD_7IN5_V2_Clear();
     DEV_Delay_ms(500);
+    EPD_7IN5_V2_Sleep();
 
     UWORD Imagesize = ((EPD_7IN5_V2_WIDTH % 8 == 0) ?
                         (EPD_7IN5_V2_WIDTH / 8) :
