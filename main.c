@@ -1,6 +1,6 @@
 #include <stdlib.h>
 #include <signal.h>
-#include "EPD_Test.h"
+#include "GUI_Paint.h"
 #include "EPD_7in5_V2.h"
 #include <time.h>
 #include <iostream>
