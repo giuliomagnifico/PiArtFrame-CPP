@@ -77,7 +77,7 @@ Enjoy the fractals!
 ### Tips
 
 
-You can use any Waveshare display, also smaller or bigger, but you have to change the [main.c](main.c) and [Makefile](Makefile) code according to the EPD library of your e-paper. The libraries are all included inside the [lib folder](lib/waveshare/e-Paper) of this repository.
+This project includes the driver for the Waveshare 7.5-inch V2 monochrome e-paper display (800 × 480). To adapt it to another Waveshare model, get the matching C driver from the [Waveshare e-Paper repository](https://github.com/waveshareteam/e-Paper/tree/master/RaspberryPi_JetsonNano/c/lib/e-Paper), add its `.c` and `.h` files, and update [main.c](main.c) and the [Makefile](Makefile) for that driver.
 
 ### Warning
 
