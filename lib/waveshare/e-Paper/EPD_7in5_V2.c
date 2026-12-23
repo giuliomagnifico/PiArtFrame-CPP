@@ -324,8 +324,10 @@ parameter:
 ******************************************************************************/
 void EPD_7IN5_V2_Sleep(void)
 {
-    EPD_SendCommand(0X02);  	//power off
+    EPD_SendCommand(0x50);
+    EPD_SendData(0xF7);
+    EPD_SendCommand(0X02);  // power off
     EPD_WaitUntilIdle();
-    EPD_SendCommand(0X07);  	//deep sleep
+    EPD_SendCommand(0X07);  // deep sleep
     EPD_SendData(0xA5);
 }
