@@ -56,7 +56,9 @@ It will ask you how many minutes you want between creating new images on the dis
 
 If you want to use the [Julia set](https://en.wikipedia.org/wiki/Julia_set) fractal instead of the Mandelbrot, do the same steps but using the "julia-set" branch:
 
-```git clone --branch julia-set https://github.com/giuliomagnifico/PiArtFrame-CPP.git```
+```
+git clone --branch julia-set https://github.com/giuliomagnifico/PiArtFrame-CPP.git
+```
 
 and 
 
