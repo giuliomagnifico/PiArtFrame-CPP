@@ -106,6 +106,9 @@ bool MandelbrotSet::Render(UWORD width, UWORD height) {
     for (int attempt = 0; attempt < MaxAttempts; ++attempt) {
         if (attempt > 0 && attempt % AttemptsPerZone == 0) {
             std::rotate(zones + nextZone, zones + nextZone + 1, zones + ZoneCount);
+            if (nextZone == 0 && zones[0] == lastZone) {
+                std::rotate(zones, zones + 1, zones + ZoneCount);
+            }
         }
         const int zone = zones[nextZone];
         View view = zone == 0 ? OriginalViews[pickOriginal(random)] : AdditionalViews[zone - 1];
