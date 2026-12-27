@@ -8,10 +8,13 @@ default_minutes=15
 read -r -p "Enter the number of minutes to render the new image on the display [$default_minutes]: " minutes
 minutes=${minutes:-$default_minutes}
 
-if ! [[ "$minutes" =~ ^[0-9]+$ ]] || [ "$minutes" -le 0 ]; then
-    echo "Error: please enter a positive integer number of minutes."
-    exit 1
-fi
+minutes=${minutes#"${minutes%%[!0]*}"}
+case "$minutes" in
+    ""|*[!0-9]*)
+        echo "Error: please enter a positive integer number of minutes."
+        exit 1
+        ;;
+esac
 
 seconds=$((minutes * 60))
 new_line="static constexpr unsigned long SecondsBetweenImages = $seconds;"
@@ -26,8 +29,10 @@ if ! grep -q '^static constexpr unsigned long SecondsBetweenImages = ' "$file"; 
     exit 1
 fi
 
-sed -i "s|^static constexpr unsigned long SecondsBetweenImages = .*;|$new_line|" "$file"
-echo "Updated $file with the new update interval of $minutes minutes ($seconds seconds)."
+if ! grep -Fxq "$new_line" "$file"; then
+    sed -i "s|^static constexpr unsigned long SecondsBetweenImages = .*;|$new_line|" "$file"
+    echo "Updated $file with the new update interval of $minutes minutes ($seconds seconds)."
+fi
 
 show_spinner() {
     local pid="$1"
@@ -44,7 +49,7 @@ show_spinner() {
     printf "      \b\b\b\b\b\b"
 }
 
-make &
+make -j2 &
 make_pid=$!
 show_spinner "$make_pid"
 
