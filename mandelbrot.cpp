@@ -3,11 +3,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace {
 constexpr int PreviewWidth = 100;
 constexpr int PreviewHeight = 60;
 constexpr int MaxAttempts = 15;
+constexpr int AttemptsPerZone = 3;
 
 struct View {
     double x;
@@ -15,10 +17,17 @@ struct View {
     double width;
 };
 
-constexpr View StartingViews[] = {
+constexpr View OriginalViews[] = {
     {-1.399, 0.013, 0.024},
     {-1.394, 0.014, 0.026},
     {-1.402, 0.006, 0.020},
+};
+
+constexpr View AdditionalViews[] = {
+    {-1.352458, 0.065328, 0.016840},
+    {-1.251328, 0.111929, 0.022588},
+    {-1.195898, 0.184353, 0.017312},
+    {-0.145339, 0.842542, 0.017470},
 };
 
 bool isBlack(double x, double y, int iterations) {
@@ -78,11 +87,23 @@ bool hasDetail(const UBYTE *preview) {
 bool MandelbrotSet::Render(UWORD width, UWORD height) {
     const double aspectRatio = static_cast<double>(width) / height;
     std::uniform_real_distribution<double> unit(0.0, 1.0);
-    std::uniform_int_distribution<int> pickView(0, 2);
+    static_assert(ZoneCount == 1 + std::size(AdditionalViews));
+    std::uniform_int_distribution<int> pickOriginal(0, std::size(OriginalViews) - 1);
     UBYTE preview[PreviewWidth * PreviewHeight];
 
+    if (nextZone == ZoneCount) {
+        do {
+            std::shuffle(zones, zones + ZoneCount, random);
+        } while (zones[0] == lastZone);
+        nextZone = 0;
+    }
+
     for (int attempt = 0; attempt < MaxAttempts; ++attempt) {
-        View view = StartingViews[pickView(random)];
+        if (attempt > 0 && attempt % AttemptsPerZone == 0) {
+            std::rotate(zones + nextZone, zones + nextZone + 1, zones + ZoneCount);
+        }
+        const int zone = zones[nextZone];
+        View view = zone == 0 ? OriginalViews[pickOriginal(random)] : AdditionalViews[zone - 1];
         // Explore around the branch-like regions chosen for the frame.
         view.x += (unit(random) - 0.5) * view.width * 0.8;
         view.y += (unit(random) - 0.5) * view.width * 0.5;
@@ -124,6 +145,8 @@ bool MandelbrotSet::Render(UWORD width, UWORD height) {
         }
 
         render(view, width, height, aspectRatio, iterations, nullptr);
+        lastZone = zone;
+        ++nextZone;
         std::copy(signature, signature + SignatureSize, history[nextSignature]);
         nextSignature = (nextSignature + 1) % HistorySize;
         if (historyCount < HistorySize) {
