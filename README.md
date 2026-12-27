@@ -7,7 +7,7 @@ PiArtFrame is a C++ port of [runezor/PiArtFrame](https://github.com/runezor/PiAr
 
 | Branch | How it explores |
 | --- | --- |
-| [Mandelbrot](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/mandelbrot-set) | Visits five regions in random order each cycle, varying the center and zoom |
+| [Mandelbrot](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/mandelbrot-set) | Visits five regions in random order each cycle, varying the center and zoom. |
 | [Julia set](https://github.com/giuliomagnifico/PiArtFrame-CPP/tree/julia-set) | Randomly varies the center and zoom around `z = -1`, keeping `c = -0.8 + 0.145i` fixed. |
 
 ## Final result
