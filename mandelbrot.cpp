@@ -85,9 +85,14 @@ bool hasDetail(const UBYTE *preview) {
 }
 
 bool MandelbrotSet::Render(UWORD width, UWORD height) {
+    static int zones[] = {0, 1, 2, 3, 4};
+    constexpr int ZoneCount = std::size(zones);
+    static_assert(ZoneCount == 1 + std::size(AdditionalViews));
+    static int nextZone = ZoneCount;
+    static int lastZone = -1;
+
     const double aspectRatio = static_cast<double>(width) / height;
     std::uniform_real_distribution<double> unit(0.0, 1.0);
-    static_assert(ZoneCount == 1 + std::size(AdditionalViews));
     std::uniform_int_distribution<int> pickOriginal(0, std::size(OriginalViews) - 1);
     UBYTE preview[PreviewWidth * PreviewHeight];
 
